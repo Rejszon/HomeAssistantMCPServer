@@ -7,6 +7,31 @@ Bezstanowy serwer MCP dla Home Assistant, rozwijany w Pythonie 3.12+.
 1. Skopiuj `.env.example` do `.env` i ustaw adres Home Assistant oraz token.
 2. Zainstaluj zależności: `uv sync`.
 
+## Uruchomienie serwera MCP
+
+Po skonfigurowaniu `.env` i zainstalowaniu zależności przez `uv sync` uruchom serwer z katalogu głównego projektu:
+
+```bash
+uv run ha-mcp
+```
+
+Serwer korzysta z transportu `stdio`. Komunikuje się z klientem MCP przez standardowe wejście i wyjście procesu.
+Uruchomiony serwer oczekuje komunikatów klienta MCP.
+
+## Testowanie przez MCP Inspector
+
+Wymagane są Node.js z npm/npx oraz `uv` dostępne w `PATH`.
+
+Z katalogu głównego projektu uruchom:
+
+```bash
+npx -y @modelcontextprotocol/inspector@latest uv run ha-mcp
+```
+
+Inspector sam uruchomi proces serwera. Otwórz adres wypisany w terminalu w przeglądarce i połącz się z serwerem.
+
+W zakładce `Tools` wybierz odpowiednie narzędzie oraz je wywołaj.
+
 ## Zasady pracy
 
 Najpierw zastosuj automatyczne poprawki Ruffa i formatowanie:
