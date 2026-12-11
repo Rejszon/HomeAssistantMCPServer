@@ -1,0 +1,133 @@
+[
+  {
+    "entity_id": "light.kitchen",
+    "state": "on",
+    "attributes": {
+      "friendly_name": "Światło w kuchni",
+      "supported_color_modes": ["brightness"],
+      "color_mode": "brightness",
+      "brightness": 128,
+      "supported_features": 32
+    },
+    "last_changed": "2026-12-11T08:00:00+00:00",
+    "last_updated": "2026-12-11T08:05:00+00:00",
+    "last_reported": "2026-12-11T08:06:00+00:00"
+  },
+  {
+    "entity_id": "light.living_room",
+    "state": "on",
+    "attributes": {
+      "friendly_name": "Światło w salonie",
+      "supported_color_modes": ["rgb", "color_temp"],
+      "color_mode": "rgb",
+      "brightness": 204,
+      "rgb_color": [255, 0, 0],
+      "hs_color": [0.0, 100.0],
+      "xy_color": [0.701, 0.299],
+      "color_temp_kelvin": null,
+      "min_color_temp_kelvin": 2000,
+      "max_color_temp_kelvin": 6500,
+      "effect_list": ["off", "colorloop"],
+      "effect": "off",
+      "supported_features": 36
+    },
+    "last_changed": "2026-12-11T08:10:00+00:00",
+    "last_updated": "2026-12-11T08:12:00+00:00"
+  },
+  {
+    "entity_id": "light.bedroom",
+    "state": "off",
+    "attributes": {
+      "friendly_name": "Światło w sypialni",
+      "supported_color_modes": ["rgb"],
+      "color_mode": null,
+      "brightness": null,
+      "rgb_color": null,
+      "hs_color": null,
+      "xy_color": null,
+      "supported_features": 0
+    },
+    "last_changed": "2026-12-11T07:30:00+00:00",
+    "last_updated": "2026-12-11T07:30:00+00:00"
+  },
+  {
+    "entity_id": "light.porch",
+    "state": "on",
+    "attributes": {
+      "friendly_name": "Światło przy wejściu",
+      "supported_color_modes": ["onoff"],
+      "color_mode": "onoff",
+      "supported_features": 0
+    },
+    "last_changed": "2026-12-11T08:15:00+00:00",
+    "last_updated": "2026-12-11T08:15:00+00:00"
+  },
+  {
+    "entity_id": "sensor.living_room_temperature",
+    "state": "21.5",
+    "attributes": {
+      "friendly_name": "Temperatura w salonie",
+      "unit_of_measurement": "°C",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "last_changed": "2026-12-11T08:20:00+00:00",
+    "last_updated": "2026-12-11T08:20:00+00:00"
+  },
+  {
+    "entity_id": "binary_sensor.kitchen_window",
+    "state": "on",
+    "attributes": {
+      "friendly_name": "Okno w kuchni",
+      "device_class": "window"
+    },
+    "last_changed": "2026-12-11T08:25:00+00:00",
+    "last_updated": "2026-12-11T08:25:00+00:00"
+  },
+  {
+    "entity_id": "switch.coffee_machine",
+    "state": "off",
+    "attributes": {
+      "icon": "mdi:coffee-maker",
+      "assumed_state": false
+    },
+    "last_changed": "2026-12-11T08:30:00+00:00",
+    "last_updated": "2026-12-11T08:30:00+00:00"
+  },
+  {
+    "entity_id": "sensor.outdoor_temperature",
+    "state": "unavailable",
+    "attributes": {
+      "friendly_name": "Temperatura na zewnątrz",
+      "unit_of_measurement": "°C",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "last_changed": "2026-12-11T08:35:00+00:00",
+    "last_updated": "2026-12-11T08:35:00+00:00"
+  },
+  {
+    "entity_id": "sensor.outdoor_humidity",
+    "state": "unknown",
+    "attributes": {
+      "friendly_name": "Wilgotność na zewnątrz",
+      "unit_of_measurement": "%",
+      "device_class": "humidity",
+      "state_class": "measurement"
+    },
+    "last_changed": "2026-12-11T08:40:00+00:00",
+    "last_updated": "2026-12-11T08:40:00+00:00"
+  },
+  {
+    "entity_id": "vacuum.robot",
+    "state": "docked",
+    "attributes": {
+      "friendly_name": "Odkurzacz",
+      "battery_level": 87,
+      "fan_speed": "standard",
+      "fan_speed_list": ["quiet", "standard", "turbo"]
+    },
+    "last_changed": "2026-12-11T08:45:00+00:00",
+    "last_updated": "2026-12-11T08:45:00+00:00"
+  }
+]
