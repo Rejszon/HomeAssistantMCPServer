@@ -1,17 +1,23 @@
 """Orchestration of Home Assistant operations."""
 
+from collections.abc import Mapping
+
 from pydantic import JsonValue
 
 from ha_mcp.domain.contract import HomeAssistantClientContract
+from ha_mcp.domain.entity_profile_loader import load_entity_profiles
+from ha_mcp.domain.models.entity_profile_models import EntityProfile
 
 
 class HomeAssistantService:
     """Coordinate operations and delegate domain-specific actions."""
 
     client: HomeAssistantClientContract
+    entity_profiles: Mapping[str, EntityProfile]
 
     def __init__(self, client: HomeAssistantClientContract) -> None:
         self.client = client
+        self.entity_profiles = load_entity_profiles()
 
     async def list_entities(self, domain: str | None = None) -> str:
         """List entities, optionally filtered by domain."""

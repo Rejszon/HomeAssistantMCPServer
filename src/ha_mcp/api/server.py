@@ -28,7 +28,10 @@ def create_server(settings: Settings) -> FastMCP:
         client = FakeHomeAssistantClient.from_fixture(Path("tests/fixtures/ha/states.json"))
 
         try:
-            app = AppContext(client=client, service=HomeAssistantService(client=client))
+            app = AppContext(
+                client=client,
+                service=HomeAssistantService(client=client),
+            )
             logger.info("Server initialized")
             yield {"app": app}
         finally:

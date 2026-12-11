@@ -1,0 +1,20 @@
+{
+  "include_unlisted_attributes": false,
+  "attributes": {
+    "brightness": {
+      "description": "Bieżąca jasność w skali 0–255; null oznacza brak bieżącej wartości."
+    },
+    "supported_color_modes": {
+      "description": "Tryby obsługiwane przez światło, niezależnie od aktualnego trybu pracy."
+    },
+    "color_mode": {
+      "description": "Aktualny tryb światła; null oznacza brak bieżącej wartości."
+    },
+    "rgb_color": {},
+    "color_temp_kelvin": {
+      "description": "Bieżąca temperatura bieli w kelwinach; null oznacza brak bieżącej wartości."
+    },
+    "min_color_temp_kelvin": {},
+    "max_color_temp_kelvin": {}
+  }
+}
