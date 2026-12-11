@@ -1,6 +1,22 @@
-"""Domain models exposed by the entity discovery and state tools."""
+"""Full domain entities and the separate results returned by entity tools."""
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+
+class EntityState(BaseModel):
+    """Normalized entity used internally, retaining all original attributes.
+
+    Profile selection and attribute descriptions belong to the result mapping.
+    Result models intentionally do not inherit from this internal model.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    entity_id: str
+    domain: str
+    name: str
+    state: str
+    attributes: dict[str, JsonValue]
 
 
 class EntitySummary(BaseModel):
@@ -22,8 +38,7 @@ class EntityStateResult(EntitySummary):
 
     Attribute values and units retain their original meaning. An absent
     attribute stays absent; an explicit null, false or zero is preserved.
-    Mapping, profile filtering and description selection are performed by
-    the domain service rather than by these result models.
+    Domain mappers prepare these results without changing the full entity.
     """
 
     state: str = Field(

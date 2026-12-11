@@ -1,4 +1,4 @@
-"""Load and validate bundled entity profiles once at server startup."""
+"""Load and validate bundled entity profiles when the domain service starts."""
 
 import re
 from collections.abc import Mapping

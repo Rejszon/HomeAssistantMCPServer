@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from pydantic import JsonValue
 
 from ha_mcp.domain.contract import HomeAssistantClientContract
-from ha_mcp.domain.entity_profile_loader import load_entity_profiles
+from ha_mcp.domain.loaders.entity_profile_loader import load_entity_profiles
 from ha_mcp.domain.models.entity_profile_models import EntityProfile
 
 
