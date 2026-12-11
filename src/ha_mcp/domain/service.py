@@ -6,6 +6,8 @@ from pydantic import JsonValue
 
 from ha_mcp.domain.contract import HomeAssistantClientContract
 from ha_mcp.domain.loaders.entity_profile_loader import load_entity_profiles
+from ha_mcp.domain.mappers.entity_mapper import map_entity_summary, map_ha_entity_state
+from ha_mcp.domain.models.entity_models import EntitySummary
 from ha_mcp.domain.models.entity_profile_models import EntityProfile
 
 
@@ -19,9 +21,16 @@ class HomeAssistantService:
         self.client = client
         self.entity_profiles = load_entity_profiles()
 
-    async def list_entities(self, domain: str | None = None) -> str:
-        """List entities, optionally filtered by domain."""
-        return f"STUB: list_entities(domain={domain!r})"
+    async def list_entities(self, domain: str | None = None) -> list[EntitySummary]:
+        """List entity identities, optionally filtered by an exact domain."""
+        states = await self.client.get_states()
+        summaries: list[EntitySummary] = []
+        for state in states:
+            entity = map_ha_entity_state(state)
+            if domain is not None and entity.domain != domain:
+                continue
+            summaries.append(map_entity_summary(entity))
+        return summaries
 
     async def get_entity_state(self, entity_id: str) -> str:
         """Retrieve the current state of an entity"""
