@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from ha_mcp.external.ha_models import HAEntityState
+from ha_mcp.external.ha_models import HAEntityState, HAServiceDomain
 
 
 class HomeAssistantClientContract(Protocol):
@@ -21,6 +21,14 @@ class HomeAssistantClientContract(Protocol):
         Raises EntityNotFoundError if the entity does not exist, or
         HomeAssistantConnectionError if HA cannot be reached. States
         ``unknown`` and ``unavailable`` are valid results, not errors.
+        """
+        ...
+
+    async def get_services(self) -> list[HAServiceDomain]:
+        """Return the complete service catalog before applying service profiles.
+
+        Raises HomeAssistantConnectionError if HA cannot be reached, or another
+        HomeAssistantError for rejected requests and invalid responses.
         """
         ...
 
