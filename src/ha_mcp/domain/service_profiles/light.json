@@ -2,6 +2,7 @@
   "include_unlisted_services": false,
   "services": {
     "turn_on": {
+      "name": "Turn on light",
       "description": "Turn on the light or update its supported parameters, such as brightness and color, while it is already on."
     },
     "turn_off": {

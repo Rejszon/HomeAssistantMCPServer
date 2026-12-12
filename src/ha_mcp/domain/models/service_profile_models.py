@@ -4,18 +4,19 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class ServiceActionProfile(BaseModel):
-    """An action included in a profile, with an optional explanation."""
+    """An included action with optional display name and description overrides."""
 
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
+    name: str | None = None
     description: str | None = None
 
 
 class ServiceProfile(BaseModel):
     """Select actions exposed for a domain and describe their behavior.
 
-    An empty action entry allows that service without providing an override
-    description. Missing domain profiles are handled by the generic fallback;
+    An empty action entry allows that service without providing name or
+    description overrides. Missing domain profiles use the generic fallback;
     an explicitly empty profile may intentionally allow no services.
     """
 
