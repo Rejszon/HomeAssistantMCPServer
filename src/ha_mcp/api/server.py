@@ -46,6 +46,8 @@ def create_server(settings: Settings) -> FastMCP:
             "actions requested by the user. "
             "Use list_entities to discover available entities and their exact entity IDs. "
             "Use get_entity_state to retrieve the current state of a specific entity. "
+            "Use list_services to discover available service domains, exact action names "
+            "and any available display names and descriptions. "
             "Use call_service to invoke a Home Assistant action, supplying its domain, "
             "action name, and any required arguments or entity IDs in data. "
             "Use exact identifiers returned by the tools. Do not invent entity IDs or "
