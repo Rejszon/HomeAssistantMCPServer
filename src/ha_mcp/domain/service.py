@@ -6,6 +6,7 @@ from pydantic import JsonValue
 
 from ha_mcp.domain.contract import HomeAssistantClientContract
 from ha_mcp.domain.loaders.entity_profile_loader import load_entity_profiles
+from ha_mcp.domain.loaders.service_profile_loader import load_service_profiles
 from ha_mcp.domain.mappers.entity_mapper import (
     map_entity_state_result,
     map_entity_summary,
@@ -13,6 +14,7 @@ from ha_mcp.domain.mappers.entity_mapper import (
 )
 from ha_mcp.domain.models.entity_models import EntityStateResult, EntitySummary
 from ha_mcp.domain.models.entity_profile_models import EntityProfile
+from ha_mcp.domain.models.service_profile_models import ServiceProfile
 
 
 class HomeAssistantService:
@@ -20,10 +22,12 @@ class HomeAssistantService:
 
     client: HomeAssistantClientContract
     entity_profiles: Mapping[str, EntityProfile]
+    service_profiles: Mapping[str, ServiceProfile]
 
     def __init__(self, client: HomeAssistantClientContract) -> None:
         self.client = client
         self.entity_profiles = load_entity_profiles()
+        self.service_profiles = load_service_profiles()
 
     async def list_entities(self, domain: str | None = None) -> list[EntitySummary]:
         """List entity identities, optionally filtered by an exact domain."""
