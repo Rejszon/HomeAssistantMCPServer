@@ -1,8 +1,10 @@
 """Tool for listing Home Assistant entities."""
 
 from fastmcp import Context
+from fastmcp.exceptions import ToolError
 
 from ha_mcp.api.context import AppContext
+from ha_mcp.domain.errors import HomeAssistantClientError
 from ha_mcp.domain.models.entity_models import EntitySummary
 
 
@@ -19,4 +21,7 @@ async def list_entities(ctx: Context, domain: str | None = None) -> list[EntityS
         an empty list when no entities match the requested domain.
     """
     app: AppContext = ctx.lifespan_context["app"]
-    return await app.service.list_entities(domain)
+    try:
+        return await app.service.list_entities(domain)
+    except HomeAssistantClientError as error:
+        raise ToolError(str(error)) from error
