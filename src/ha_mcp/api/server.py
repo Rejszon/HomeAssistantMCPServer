@@ -2,7 +2,6 @@
 
 import logging
 from collections.abc import AsyncIterator
-from pathlib import Path
 
 import anyio
 from fastmcp import FastMCP
@@ -25,7 +24,7 @@ def create_server(settings: Settings) -> FastMCP:
     async def app_lifespan(_: FastMCP) -> AsyncIterator[dict[str, AppContext]]:
         """Create shared dependencies and close them when the server stops."""
         # client = HomeAssistantClient(settings)
-        client = FakeHomeAssistantClient.from_fixture(Path("tests/fixtures/ha/states.json"))
+        client = FakeHomeAssistantClient(settings)
 
         try:
             app = AppContext(

@@ -15,7 +15,7 @@ from ha_mcp.config.settings import Settings
 async def test_lifespan_closes_client(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, raise_error: bool
 ) -> None:
-    """The HTTP client is closed exactly once, including after an exception."""
+    """The client is closed exactly once, including after an exception."""
     server = create_server(settings)
 
     with (
@@ -26,11 +26,12 @@ async def test_lifespan_closes_client(
             close_client = AsyncMock(wraps=app.client.aclose)
             monkeypatch.setattr(app.client, "aclose", close_client)
 
-            assert not app.client.http.is_closed
+            await app.client.get_states()
             close_client.assert_not_awaited()
 
             if raise_error:
                 raise RuntimeError("Test lifespan failure")
 
     close_client.assert_awaited_once_with()
-    assert app.client.http.is_closed
+    with pytest.raises(RuntimeError, match="closed"):
+        await app.client.get_states()
