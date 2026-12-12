@@ -11,8 +11,7 @@ async def list_entities(ctx: Context, domain: str | None = None) -> list[EntityS
 
     Args:
         domain: Optional exact entity domain, such as "light" or "sensor".
-            Omit it to request entities from all domains. "sensor" does not
-            include entities from "binary_sensor".
+            Omit it to request entities from all domains.
 
     Returns:
         Entity identifiers, domains and display names. Names fall back to a
