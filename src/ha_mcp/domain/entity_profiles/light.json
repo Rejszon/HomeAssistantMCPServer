@@ -1,0 +1,20 @@
+{
+  "include_unlisted_attributes": false,
+  "attributes": {
+    "brightness": {
+      "description": "Current brightness on a scale from 0 to 255; null means no current value is available."
+    },
+    "supported_color_modes": {
+      "description": "Color modes supported by the light, regardless of its current mode."
+    },
+    "color_mode": {
+      "description": "Current color mode of the light; null means no current value is available."
+    },
+    "rgb_color": {},
+    "color_temp_kelvin": {
+      "description": "Current color temperature in kelvin; null means no current value is available."
+    },
+    "min_color_temp_kelvin": {},
+    "max_color_temp_kelvin": {}
+  }
+}

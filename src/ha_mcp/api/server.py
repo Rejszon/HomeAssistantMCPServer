@@ -26,7 +26,10 @@ def create_server(settings: Settings) -> FastMCP:
         client = HomeAssistantClient(settings)
 
         try:
-            app = AppContext(client=client, service=HomeAssistantService(client=client))
+            app = AppContext(
+                client=client,
+                service=HomeAssistantService(client=client),
+            )
             logger.info("Server initialized")
             yield {"app": app}
         finally:
