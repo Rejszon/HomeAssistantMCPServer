@@ -1,0 +1,129 @@
+"""Test catalog filtering, profile policies and profile lifetime."""
+
+from unittest.mock import AsyncMock, Mock
+
+import pytest
+from pydantic import JsonValue
+
+from ha_mcp.domain.models.service_profile_models import ServiceActionProfile, ServiceProfile
+from ha_mcp.domain.service import HomeAssistantService
+from ha_mcp.external.ha_models import HAServiceDomain
+
+pytestmark = pytest.mark.anyio
+
+
+@pytest.fixture
+def profile_loader(monkeypatch: pytest.MonkeyPatch) -> Mock:
+    loader = Mock(
+        return_value={
+            "light": ServiceProfile(
+                services={
+                    "turn_on": ServiceActionProfile(name="Custom name", description="Custom text"),
+                    "turn_off": ServiceActionProfile(),
+                    "not_in_ha": ServiceActionProfile(),
+                }
+            )
+        }
+    )
+    monkeypatch.setattr("ha_mcp.domain.service.load_entity_profiles", lambda: {})
+    monkeypatch.setattr("ha_mcp.domain.service.load_service_profiles", loader)
+    return loader
+
+
+@pytest.fixture
+def service(ha_client: AsyncMock, profile_loader: Mock) -> HomeAssistantService:
+    return HomeAssistantService(client=ha_client)
+
+
+@pytest.mark.parametrize(
+    ("domain", "expected_ids"),
+    [
+        (None, [("climate", "set_temperature"), ("light", "turn_off"), ("light", "turn_on")]),
+        ("light", [("light", "turn_off"), ("light", "turn_on")]),
+        ("climate", [("climate", "set_temperature")]),
+        ("missing", []),
+        ("li", []),
+    ],
+)
+async def test_filters_exact_domains_and_sorts_by_domain_and_service(
+    service: HomeAssistantService,
+    ha_client: AsyncMock,
+    domain: str | None,
+    expected_ids: list[tuple[str, str]],
+) -> None:
+    result = await service.list_services(domain)
+
+    assert [(item.domain, item.service) for item in result] == expected_ids
+    ha_client.get_services.assert_awaited_once_with()
+
+
+@pytest.mark.parametrize(
+    ("profile_data", "expected_services"),
+    [
+        (None, ["toggle", "turn_off", "turn_on"]),
+        ({}, []),
+        ({"include_unlisted_services": False, "services": {"turn_off": {}}}, ["turn_off"]),
+        ({"include_unlisted_services": False, "services": {"toggle": {}}}, ["toggle"]),
+        ({"include_unlisted_services": True}, ["toggle", "turn_off", "turn_on"]),
+        (
+            {"include_unlisted_services": True, "services": {"turn_on": {}, "not_in_ha": {}}},
+            ["toggle", "turn_off", "turn_on"],
+        ),
+        ({"services": {"not_in_ha": {}}}, []),
+    ],
+    ids=[
+        "no-profile",
+        "empty-closed-profile",
+        "empty-action-entry",
+        "explicit-toggle",
+        "include-unlisted",
+        "include-unlisted-with-absent-action",
+        "only-absent-action",
+    ],
+)
+async def test_profile_controls_availability_without_inventing_ha_actions(
+    ha_client: AsyncMock,
+    profile_loader: Mock,
+    profile_data: dict[str, JsonValue] | None,
+    expected_services: list[str],
+) -> None:
+    profile_loader.return_value = (
+        {} if profile_data is None else {"light": ServiceProfile.model_validate(profile_data)}
+    )
+    service = HomeAssistantService(client=ha_client)
+
+    result = await service.list_services("light")
+
+    assert [item.service for item in result] == expected_services
+
+
+async def test_applies_overrides_and_falls_back_to_ha_text_for_empty_entries(
+    service: HomeAssistantService,
+) -> None:
+    turn_off, turn_on = await service.list_services("light")
+
+    assert (turn_on.name, turn_on.description) == ("Custom name", "Custom text")
+    assert (turn_off.name, turn_off.description) == ("HA turn off", "HA turn off description")
+
+
+async def test_profiles_are_loaded_once_but_each_call_fetches_a_fresh_catalog(
+    ha_client: AsyncMock,
+    profile_loader: Mock,
+    ha_services: list[HAServiceDomain],
+) -> None:
+    service = HomeAssistantService(client=ha_client)
+    profile_loader.assert_called_once_with()
+    profile_loader.side_effect = AssertionError("Profiles must not be reloaded")
+    ha_client.get_services.side_effect = [ha_services, []]
+
+    first = await service.list_services()
+    second = await service.list_services()
+
+    assert [(item.domain, item.service) for item in first] == [
+        ("climate", "set_temperature"),
+        ("light", "turn_off"),
+        ("light", "turn_on"),
+    ]
+    assert second == []
+    assert ha_client.get_services.await_count == 2
+    profile_loader.assert_called_once_with()

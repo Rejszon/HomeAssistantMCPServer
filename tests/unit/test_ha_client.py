@@ -23,13 +23,17 @@ from ha_mcp.domain.exceptions import (
     HomeAssistantTimeoutError,
 )
 from ha_mcp.external.ha_client import HomeAssistantClient
-from ha_mcp.external.ha_models import HAEntityState
+from ha_mcp.external.ha_models import HAEntityState, HAServiceDomain
 
-Operation = Literal["get_states", "get_state", "call_service"]
-ENDPOINTS: list[tuple[Operation, str, str]] = [
+Operation = Literal["get_states", "get_state", "call_service", "get_services"]
+STATE_ENDPOINTS: list[tuple[Operation, str, str]] = [
     ("get_states", "GET", "/api/states"),
     ("get_state", "GET", "/api/states/light.kitchen"),
     ("call_service", "POST", "/api/services/light/turn_on"),
+]
+ENDPOINTS: list[tuple[Operation, str, str]] = [
+    *STATE_ENDPOINTS,
+    ("get_services", "GET", "/api/services"),
 ]
 
 
@@ -75,12 +79,14 @@ def state_payload() -> dict[str, JsonValue]:
 
 async def _call_endpoint(
     client: HomeAssistantClient, operation: Operation
-) -> HAEntityState | list[HAEntityState]:
+) -> HAEntityState | list[HAEntityState] | list[HAServiceDomain]:
     """Exercise the same error contract on each public REST method."""
     if operation == "get_states":
         return await client.get_states()
     if operation == "get_state":
         return await client.get_state("light.kitchen")
+    if operation == "get_services":
+        return await client.get_services()
     return await client.call_service("light", "turn_on")
 
 
@@ -145,13 +151,20 @@ async def test_call_service_posts_json_and_returns_changed_states(
 async def test_request_inherits_authorization_and_timeout(
     client: HomeAssistantClient,
     state_payload: dict[str, JsonValue],
+    service_catalog_payload: list[dict[str, JsonValue]],
     respx_mock: respx.MockRouter,
     operation: Operation,
     method: str,
     path: str,
 ) -> None:
     """Prepared requests retain the shared client's token and timeout settings."""
-    payload = state_payload if operation == "get_state" else [state_payload]
+    payload = (
+        service_catalog_payload
+        if operation == "get_services"
+        else state_payload
+        if operation == "get_state"
+        else [state_payload]
+    )
     route = respx_mock.request(method, f"http://homeassistant.test:8123{path}").respond(
         200, json=payload
     )
@@ -266,7 +279,7 @@ async def test_invalid_payloads_are_mapped_without_exposing_values(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("operation,method,path", ENDPOINTS)
+@pytest.mark.parametrize("operation,method,path", STATE_ENDPOINTS)
 @pytest.mark.parametrize(
     "field,value",
     [("state", 21), ("attributes", []), ("last_changed", "private-value")],
@@ -304,6 +317,50 @@ async def test_empty_lists_are_valid(
 
     assert await client.get_states() == []
     assert await client.call_service("light", "turn_on") == []
+
+    respx_mock.get("http://homeassistant.test:8123/api/services").respond(200, json=[])
+    assert await client.get_services() == []
+
+
+@pytest.mark.anyio
+async def test_get_services_preserves_catalog_without_applying_profiles(
+    client: HomeAssistantClient,
+    service_catalog_payload: list[dict[str, JsonValue]],
+    respx_mock: respx.MockRouter,
+) -> None:
+    route = respx_mock.get("http://homeassistant.test:8123/api/services").respond(
+        200, json=service_catalog_payload
+    )
+
+    groups = await client.get_services()
+
+    assert [
+        group.model_dump(mode="json", exclude_unset=True) for group in groups
+    ] == service_catalog_payload
+    assert "toggle" in groups[0].services
+    assert route.calls.last.request.content == b""
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "group",
+    [
+        {"domain": "light"},
+        {"domain": "light", "services": {"turn_on": None}},
+        {"domain": "light", "services": {"turn_on": {"fields": []}}},
+    ],
+    ids=["missing-services", "invalid-definition", "invalid-fields"],
+)
+async def test_get_services_maps_invalid_catalog_structure(
+    client: HomeAssistantClient, respx_mock: respx.MockRouter, group: dict[str, JsonValue]
+) -> None:
+    respx_mock.get("http://homeassistant.test:8123/api/services").respond(200, json=[group])
+
+    with pytest.raises(HomeAssistantAPIError) as caught:
+        await client.get_services()
+
+    assert caught.value.status_code == 200
+    assert str(caught.value) == "Home Assistant returned an invalid service catalog."
 
 
 @pytest.mark.anyio
