@@ -12,8 +12,10 @@ from ha_mcp.domain.mappers.entity_mapper import (
     map_entity_summary,
     map_ha_entity_state,
 )
+from ha_mcp.domain.mappers.service_mapper import map_ha_service_domain, map_service_summary
 from ha_mcp.domain.models.entity_models import EntityStateResult, EntitySummary
 from ha_mcp.domain.models.entity_profile_models import EntityProfile
+from ha_mcp.domain.models.service_models import ServiceSummary
 from ha_mcp.domain.models.service_profile_models import ServiceProfile
 
 
@@ -46,6 +48,29 @@ class HomeAssistantService:
         entity = map_ha_entity_state(state)
         profile = self.entity_profiles.get(entity.domain)
         return map_entity_state_result(entity, profile)
+
+    async def list_services(self, domain: str | None = None) -> list[ServiceSummary]:
+        """List allowed actions, applying an exact domain filter and cached profiles."""
+        groups = await self.client.get_services()
+        summaries: list[ServiceSummary] = []
+        for group in groups:
+            if domain is not None and group.domain != domain:
+                continue
+
+            profile = self.service_profiles.get(group.domain)
+            for definition in map_ha_service_domain(group):
+                action_profile = (
+                    profile.services.get(definition.service) if profile is not None else None
+                )
+                if (
+                    profile is not None
+                    and not profile.include_unlisted_services
+                    and action_profile is None
+                ):
+                    continue
+                summaries.append(map_service_summary(definition, action_profile))
+
+        return sorted(summaries, key=lambda summary: (summary.domain, summary.service))
 
     async def execute_action(
         self,
