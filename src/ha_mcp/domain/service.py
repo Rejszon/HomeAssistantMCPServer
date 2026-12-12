@@ -6,8 +6,12 @@ from pydantic import JsonValue
 
 from ha_mcp.domain.contract import HomeAssistantClientContract
 from ha_mcp.domain.loaders.entity_profile_loader import load_entity_profiles
-from ha_mcp.domain.mappers.entity_mapper import map_entity_summary, map_ha_entity_state
-from ha_mcp.domain.models.entity_models import EntitySummary
+from ha_mcp.domain.mappers.entity_mapper import (
+    map_entity_state_result,
+    map_entity_summary,
+    map_ha_entity_state,
+)
+from ha_mcp.domain.models.entity_models import EntityStateResult, EntitySummary
 from ha_mcp.domain.models.entity_profile_models import EntityProfile
 
 
@@ -32,9 +36,12 @@ class HomeAssistantService:
             summaries.append(map_entity_summary(entity))
         return summaries
 
-    async def get_entity_state(self, entity_id: str) -> str:
-        """Retrieve the current state of an entity"""
-        return f"STUB: get_entity_state(entity_id={entity_id!r})"
+    async def get_entity_state(self, entity_id: str) -> EntityStateResult:
+        """Read an entity and prepare its state using the cached domain profile."""
+        state = await self.client.get_state(entity_id)
+        entity = map_ha_entity_state(state)
+        profile = self.entity_profiles.get(entity.domain)
+        return map_entity_state_result(entity, profile)
 
     async def execute_action(
         self,

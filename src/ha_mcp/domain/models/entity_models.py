@@ -1,6 +1,8 @@
 """Full domain entities and the separate results returned by entity tools."""
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, WithJsonSchema
 
 
 class EntityState(BaseModel):
@@ -44,7 +46,10 @@ class EntityStateResult(EntitySummary):
     state: str = Field(
         description="State as text, including numeric readings, unknown and unavailable."
     )
-    attributes: dict[str, JsonValue] = Field(
+    attributes: Annotated[
+        dict[str, JsonValue],
+        WithJsonSchema({"type": "object", "additionalProperties": True}),
+    ] = Field(
         description="Entity attributes selected by the profile, or all attributes for the fallback."
     )
     attribute_descriptions: dict[str, str] = Field(
