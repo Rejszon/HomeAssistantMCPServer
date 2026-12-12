@@ -4,7 +4,7 @@ from fastmcp import Context
 from fastmcp.exceptions import ToolError
 
 from ha_mcp.api.context import AppContext
-from ha_mcp.domain.errors import HomeAssistantClientError
+from ha_mcp.domain.exceptions import HomeAssistantError
 from ha_mcp.domain.models.entity_models import EntitySummary
 
 
@@ -23,5 +23,5 @@ async def list_entities(ctx: Context, domain: str | None = None) -> list[EntityS
     app: AppContext = ctx.lifespan_context["app"]
     try:
         return await app.service.list_entities(domain)
-    except HomeAssistantClientError as error:
+    except HomeAssistantError as error:
         raise ToolError(str(error)) from error

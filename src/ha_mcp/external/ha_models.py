@@ -1,4 +1,4 @@
-"""Home Assistant API payloads used by http client."""
+"""Home Assistant API payloads used by the HTTP client."""
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, JsonValue
 

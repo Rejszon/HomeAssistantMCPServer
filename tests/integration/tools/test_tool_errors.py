@@ -7,7 +7,7 @@ from fastmcp import Client
 from fastmcp.client.transports import FastMCPTransport
 from pydantic import JsonValue
 
-from ha_mcp.domain.errors import HomeAssistantConnectionError
+from ha_mcp.domain.exceptions import HomeAssistantConnectionError
 
 pytestmark = pytest.mark.anyio
 

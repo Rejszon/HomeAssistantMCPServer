@@ -7,7 +7,7 @@ from pydantic import AnyHttpUrl, SecretStr
 
 from ha_mcp.config.settings import Settings
 from ha_mcp.domain.contract import HomeAssistantClientContract
-from ha_mcp.domain.errors import EntityNotFoundError
+from ha_mcp.domain.exceptions import EntityNotFoundError
 from ha_mcp.external.ha_models import HAEntityState
 
 

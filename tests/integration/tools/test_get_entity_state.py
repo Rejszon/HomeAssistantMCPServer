@@ -87,6 +87,6 @@ async def test_missing_entity_is_an_mcp_tool_error(mcp_client: Client[FastMCPTra
 
     assert result.is_error
     assert any(
-        block.type == "text" and "Home Assistant entity not found: light.missing" in block.text
+        block.type == "text" and "Entity 'light.missing' was not found." in block.text
         for block in result.content
     )

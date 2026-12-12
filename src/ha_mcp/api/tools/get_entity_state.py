@@ -7,7 +7,7 @@ from fastmcp.exceptions import ToolError
 from pydantic import Field
 
 from ha_mcp.api.context import AppContext
-from ha_mcp.domain.errors import HomeAssistantClientError
+from ha_mcp.domain.exceptions import HomeAssistantError
 from ha_mcp.domain.models.entity_models import EntityStateResult
 
 
@@ -30,5 +30,5 @@ async def get_entity_state(
     app: AppContext = ctx.lifespan_context["app"]
     try:
         return await app.service.get_entity_state(entity_id)
-    except HomeAssistantClientError as error:
+    except HomeAssistantError as error:
         raise ToolError(str(error)) from error

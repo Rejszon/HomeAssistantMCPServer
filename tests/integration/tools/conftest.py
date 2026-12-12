@@ -19,6 +19,6 @@ async def mcp_client(
     def create_client(settings: Settings) -> HomeAssistantClientContract:
         return ha_client
 
-    monkeypatch.setattr("ha_mcp.api.server.FakeHomeAssistantClient", create_client)
+    monkeypatch.setattr("ha_mcp.api.server.HomeAssistantClient", create_client)
     async with Client(FastMCPTransport(create_server(settings))) as client:
         yield client
