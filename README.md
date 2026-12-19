@@ -15,6 +15,17 @@ Po skonfigurowaniu `.env` i zainstalowaniu zależności przez `uv sync` uruchom 
 uv run ha-mcp
 ```
 
+Serwer można uruchomić z opcjonalnymi parametrami, które pozwalają zmienić jego ustawienia na czas jednego uruchomienia.
+
+| Parametr       | Zmienna            | Ustawienie                               |
+| -------------- | ------------------ | ---------------------------------------- |
+| `--help`       | -                  | Lista dostępnych parametrów uruchomienia |
+| `--tool-log`   | `TOOL_LOG_LEVEL`   | Poziom logów wywołań narzędzi MCP        |
+| `--system-log` | `SYSTEM_LOG_LEVEL` | Poziom logów systemowych                 |
+| `--ha-url`     | `HA_URL`           | Adres url usługi Home Assistant          |
+
+Jeśli pominiesz parametr, serwer sprawdzi najpierw odpowiednią zmienną środowiskową, potem plik `.env`, a na końcu użyje wartości domyślnej, jeśli jest dostępna. Token `HA_TOKEN` ustaw w zmiennej środowiskowej lub w `.env`.
+
 Serwer korzysta z transportu `stdio`. Komunikuje się z klientem MCP przez standardowe wejście i wyjście procesu.
 Uruchomiony serwer oczekuje komunikatów klienta MCP.
 
