@@ -9,7 +9,7 @@ from ha_mcp.config.settings import Settings
 
 @pytest.mark.anyio
 async def test_server_exposes_expected_tools(settings: Settings) -> None:
-    """An MCP client can connect and discover all three application tools."""
+    """An MCP client can connect and discover the expected application tools."""
     async with Client(create_server(settings)) as client:
         tools = await client.list_tools()
 
@@ -17,4 +17,5 @@ async def test_server_exposes_expected_tools(settings: Settings) -> None:
         "call_service",
         "get_entity_state",
         "list_entities",
+        "list_services",
     ]

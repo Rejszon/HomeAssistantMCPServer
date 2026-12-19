@@ -16,6 +16,7 @@ pytestmark = pytest.mark.anyio
     ("tool_name", "arguments", "client_method"),
     [
         pytest.param("list_entities", {}, "get_states", id="list_entities"),
+        pytest.param("list_services", {}, "get_services", id="list_services"),
         pytest.param(
             "get_entity_state",
             {"entity_id": "light.kitchen"},

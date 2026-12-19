@@ -3,12 +3,12 @@
 from unittest.mock import AsyncMock
 
 import pytest
-from pydantic import AnyHttpUrl, SecretStr
+from pydantic import AnyHttpUrl, JsonValue, SecretStr, TypeAdapter
 
 from ha_mcp.config.settings import Settings
 from ha_mcp.domain.contract import HomeAssistantClientContract
 from ha_mcp.domain.exceptions import EntityNotFoundError
-from ha_mcp.external.ha_models import HAEntityState
+from ha_mcp.external.ha_models import HAEntityState, HAServiceDomain
 
 
 @pytest.fixture
@@ -84,10 +84,60 @@ def ha_states(ha_state: HAEntityState) -> list[HAEntityState]:
 
 
 @pytest.fixture
-def ha_client(ha_states: list[HAEntityState]) -> AsyncMock:
+def service_catalog_payload() -> list[dict[str, JsonValue]]:
+    """Provide an unsorted catalog with HA text, nested fields and extra metadata."""
+    return [
+        {
+            "domain": "light",
+            "services": {
+                "toggle": {"fields": {}},
+                "turn_on": {
+                    "name": "HA turn on",
+                    "description": "HA turn on description",
+                    "fields": {
+                        "brightness": {"selector": {"number": {"min": 0, "max": 255}}},
+                        "additional_fields": {
+                            "collapsed": True,
+                            "fields": {"transition": {"selector": {"number": {"min": 0}}}},
+                        },
+                    },
+                    "target": {"entity": [{"domain": "light"}]},
+                    "response": {"optional": False},
+                    "custom": [None, False, 0, {"nested": ["value"]}],
+                },
+                "turn_off": {
+                    "name": "HA turn off",
+                    "description": "HA turn off description",
+                    "fields": {},
+                },
+            },
+        },
+        {
+            "domain": "climate",
+            "services": {
+                "set_temperature": {
+                    "name": "Set temperature",
+                    "description": "Set the target temperature",
+                    "fields": {"temperature": {"selector": {"number": {"min": 5, "max": 30}}}},
+                    "target": {},
+                }
+            },
+        },
+    ]
+
+
+@pytest.fixture
+def ha_services(service_catalog_payload: list[dict[str, JsonValue]]) -> list[HAServiceDomain]:
+    """Validate the shared catalog at the mocked HA boundary."""
+    return TypeAdapter(list[HAServiceDomain]).validate_python(service_catalog_payload)
+
+
+@pytest.fixture
+def ha_client(ha_states: list[HAEntityState], ha_services: list[HAServiceDomain]) -> AsyncMock:
     """Mock the client contract without depending on the temporary fake client."""
     client = AsyncMock(spec=HomeAssistantClientContract)
     client.get_states.return_value = ha_states
+    client.get_services.return_value = ha_services
 
     async def get_state(entity_id: str) -> HAEntityState:
         for state in ha_states:

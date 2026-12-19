@@ -16,9 +16,10 @@ from ha_mcp.domain.exceptions import (
     HomeAssistantServerError,
     HomeAssistantTimeoutError,
 )
-from ha_mcp.external.ha_models import HAEntityState
+from ha_mcp.external.ha_models import HAEntityState, HAServiceDomain
 
 _STATES_ADAPTER = TypeAdapter(list[HAEntityState])
+_SERVICES_ADAPTER = TypeAdapter(list[HAServiceDomain])
 
 
 class HomeAssistantClient:
@@ -68,6 +69,18 @@ class HomeAssistantClient:
         except ValidationError:
             raise HomeAssistantAPIError(
                 "Home Assistant returned an invalid entity state.", status_code=response.status_code
+            ) from None
+
+    async def get_services(self) -> list[HAServiceDomain]:
+        """Fetch and validate the full service catalog from GET /api/services."""
+        request = self.http.build_request("GET", "api/services")
+        response = await self._send(request)
+        try:
+            return _SERVICES_ADAPTER.validate_json(response.content)
+        except ValidationError:
+            raise HomeAssistantAPIError(
+                "Home Assistant returned an invalid service catalog.",
+                status_code=response.status_code,
             ) from None
 
     async def call_service(
