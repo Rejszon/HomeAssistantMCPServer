@@ -96,9 +96,26 @@ def service_catalog_payload() -> list[dict[str, JsonValue]]:
                     "description": "HA turn on description",
                     "fields": {
                         "brightness": {"selector": {"number": {"min": 0, "max": 255}}},
+                        "brightness_pct": {
+                            "filter": {
+                                "attribute": {"supported_color_modes": ["brightness", "rgb"]}
+                            },
+                            "selector": {
+                                "number": {"min": 0, "max": 100, "unit_of_measurement": "%"}
+                            },
+                        },
+                        "rgb_color": {
+                            "filter": {"attribute": {"supported_color_modes": ["rgb", "hs"]}},
+                            "selector": {"color_rgb": {}},
+                        },
                         "additional_fields": {
                             "collapsed": True,
-                            "fields": {"transition": {"selector": {"number": {"min": 0}}}},
+                            "fields": {
+                                "transition": {
+                                    "filter": {"supported_features": [32]},
+                                    "selector": {"number": {"min": 0}},
+                                }
+                            },
                         },
                     },
                     "target": {"entity": [{"domain": "light"}]},

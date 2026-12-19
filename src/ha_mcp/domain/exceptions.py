@@ -9,8 +9,34 @@ class HomeAssistantAuthenticationError(HomeAssistantError):
     """Raised when Home Assistant rejects the configured credentials."""
 
 
+class ServiceSchemaError(HomeAssistantError):
+    """The selected action cannot be described consistently."""
+
+
+class ServiceTargetError(HomeAssistantError):
+    """The supplied entity cannot be matched to the action or its parameters."""
+
+
 class HomeAssistantNotFoundError(HomeAssistantError):
     """Raised when a requested Home Assistant resource does not exist."""
+
+
+class ServiceNotFoundError(HomeAssistantNotFoundError):
+    """The requested domain or service is missing from the HA catalog."""
+
+    def __init__(self, domain: str, service: str) -> None:
+        self.domain = domain
+        self.service = service
+        super().__init__(f"Service '{domain}.{service}' was not found.")
+
+
+class ServiceNotAllowedError(HomeAssistantError):
+    """The service is excluded by the configured domain profile."""
+
+    def __init__(self, domain: str, service: str) -> None:
+        self.domain = domain
+        self.service = service
+        super().__init__(f"Service '{domain}.{service}' is excluded by the profile.")
 
 
 class EntityNotFoundError(HomeAssistantNotFoundError):

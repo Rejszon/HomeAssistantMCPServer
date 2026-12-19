@@ -16,6 +16,7 @@ async def test_server_exposes_expected_tools(settings: Settings) -> None:
     assert sorted(tool.name for tool in tools) == [
         "call_service",
         "get_entity_state",
+        "get_service_schema",
         "list_entities",
         "list_services",
     ]
