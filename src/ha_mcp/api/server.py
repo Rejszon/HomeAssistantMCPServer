@@ -8,6 +8,7 @@ from fastmcp import FastMCP
 from fastmcp.server.lifespan import lifespan
 
 from ha_mcp.api.context import AppContext
+from ha_mcp.api.middleware.tool_logging import ToolLoggingMiddleware
 from ha_mcp.api.tools import register_tools
 from ha_mcp.config.logging import configure_logging
 from ha_mcp.config.settings import Settings
@@ -53,6 +54,7 @@ def create_server(settings: Settings) -> FastMCP:
             "target or action is ambiguous, ask the user to clarify before executing it."
         ),
         lifespan=app_lifespan,
+        middleware=[ToolLoggingMiddleware()],
     )
 
     register_tools(server)
@@ -61,8 +63,11 @@ def create_server(settings: Settings) -> FastMCP:
 
 def main() -> None:
     """Load configuration and run the MCP server."""
-    configure_logging()
     settings = Settings()
+    configure_logging(
+        tool_level=settings.tool_log_level,
+        system_level=settings.system_log_level,
+    )
     server = create_server(settings)
     server.run(transport="stdio")
 
