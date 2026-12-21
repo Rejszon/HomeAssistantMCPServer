@@ -17,12 +17,14 @@ uv run ha-mcp
 
 Serwer można uruchomić z opcjonalnymi parametrami, które pozwalają zmienić jego ustawienia na czas jednego uruchomienia.
 
-| Parametr       | Zmienna            | Ustawienie                               |
-| -------------- | ------------------ | ---------------------------------------- |
-| `--help`       | -                  | Lista dostępnych parametrów uruchomienia |
-| `--tool-log`   | `TOOL_LOG_LEVEL`   | Poziom logów wywołań narzędzi MCP        |
-| `--system-log` | `SYSTEM_LOG_LEVEL` | Poziom logów systemowych                 |
-| `--ha-url`     | `HA_URL`           | Adres url usługi Home Assistant          |
+| Parametr            | Zmienna            | Ustawienie                                                  |
+| ------------------- | ------------------ | ----------------------------------------------------------- |
+| `--help`            | -                  | Lista dostępnych parametrów uruchomienia                    |
+| `--tool-log`        | `TOOL_LOG_LEVEL`   | Poziom logów wywołań narzędzi MCP                           |
+| `--system-log`      | `SYSTEM_LOG_LEVEL` | Poziom logów systemowych                                    |
+| `--ha-url`          | `HA_URL`           | Adres url usługi Home Assistant                             |
+| `--read-only`       | `READ_ONLY`        | Tryb tylko do odczytu                                       |
+| `--blocked-domains` | `BLOCKED_DOMAINS`  | Domeny akcji ukryte w katalogu i zablokowane przy wywołaniu |
 
 Jeśli pominiesz parametr, serwer sprawdzi najpierw odpowiednią zmienną środowiskową, potem plik `.env`, a na końcu użyje wartości domyślnej, jeśli jest dostępna. Token `HA_TOKEN` ustaw w zmiennej środowiskowej lub w `.env`.
 

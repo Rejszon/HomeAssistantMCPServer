@@ -1,4 +1,4 @@
-"""Run tool integration tests through MCP using a mocked HA boundary."""
+"""Shared fixtures for MCP integration tests."""
 
 from collections.abc import AsyncIterator
 from unittest.mock import AsyncMock

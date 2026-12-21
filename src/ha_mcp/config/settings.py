@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     ha_url: AnyHttpUrl
     ha_token: SecretStr
     ha_timeout: float = Field(default=10.0, gt=0)
-    read_only: bool = True
+    read_only: bool = False
+    blocked_domains: frozenset[str] = frozenset({"homeassistant"})
     tool_log_level: LogLevel = "INFO"
     system_log_level: LogLevel = "INFO"

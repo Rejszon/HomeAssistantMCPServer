@@ -21,6 +21,10 @@ class ServiceParameterError(HomeAssistantError):
     """Required action data is missing or supplied data is not allowed."""
 
 
+class ServiceSecurityError(HomeAssistantError):
+    """The server's security policy disallows a Home Assistant action."""
+
+
 class HomeAssistantNotFoundError(HomeAssistantError):
     """Raised when a requested Home Assistant resource does not exist."""
 
