@@ -22,6 +22,26 @@ _STATES_ADAPTER = TypeAdapter(list[HAEntityState])
 _SERVICES_ADAPTER = TypeAdapter(list[HAServiceDomain])
 
 
+def _action_error_detail(response: httpx.Response) -> str | None:
+    media_type, _, _ = response.headers.get("Content-Type", "").partition(";")
+    if media_type.strip().lower() != "application/json":
+        return None
+
+    try:
+        body = response.json()
+    except (ValueError, RecursionError):
+        return None
+
+    message = body.get("message") if isinstance(body, dict) else None
+    if not isinstance(message, str):
+        return None
+
+    token = response.request.headers.get("Authorization", "").removeprefix("Bearer ")
+    if token:
+        message = message.replace(token, "[redacted]")
+    return " ".join(message.split()) or None
+
+
 class HomeAssistantClient:
     """Own a shared HTTP session and expose Home Assistant REST operations."""
 
@@ -91,7 +111,11 @@ class HomeAssistantClient:
     ) -> list[HAEntityState]:
         path = f"api/services/{quote(domain, safe='')}/{quote(service, safe='')}"
         request = self.http.build_request("POST", path, json=data if data is not None else {})
-        response = await self._send(request)
+        action = f"'{domain}.{service}'"
+        entity_id = data.get("entity_id") if data is not None else None
+        if isinstance(entity_id, str):
+            action = f"{action} for '{entity_id}'"
+        response = await self._send(request, action=action)
         try:
             return _STATES_ADAPTER.validate_json(response.content)
         except ValidationError:
@@ -100,7 +124,7 @@ class HomeAssistantClient:
                 status_code=response.status_code,
             ) from None
 
-    async def _send(self, request: httpx.Request) -> httpx.Response:
+    async def _send(self, request: httpx.Request, *, action: str | None = None) -> httpx.Response:
         try:
             response = await self.http.send(request)
         except httpx.TimeoutException as exc:
@@ -118,6 +142,15 @@ class HomeAssistantClient:
         if response.is_server_error:
             raise HomeAssistantServerError(
                 "Home Assistant returned a server error.", status_code=status_code
+            )
+        if status_code == httpx.codes.BAD_REQUEST and action is not None:
+            detail = (
+                _action_error_detail(response)
+                or "Check the supplied values against the action schema."
+            )
+            raise HomeAssistantAPIError(
+                f"Home Assistant rejected {action} (HTTP {status_code}). {detail}",
+                status_code=status_code,
             )
         if not response.is_success:
             raise HomeAssistantAPIError(

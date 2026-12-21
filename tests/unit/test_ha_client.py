@@ -147,6 +147,51 @@ async def test_call_service_posts_json_and_returns_changed_states(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("response", "expected"),
+    [
+        pytest.param(
+            httpx.Response(
+                400,
+                json={"message": "The selected preset is unavailable. Reference: unit-test-token"},
+            ),
+            "Home Assistant rejected 'climate.set_preset_mode' for 'climate.kitchen' (HTTP 400). "
+            "The selected preset is unavailable. Reference: [redacted]",
+            id="json-message",
+        ),
+        pytest.param(
+            httpx.Response(400, text="400: Bad Request"),
+            "Home Assistant rejected 'climate.set_preset_mode' for 'climate.kitchen' (HTTP 400). "
+            "Check the supplied values against the action schema.",
+            id="generic-bad-request",
+        ),
+        pytest.param(
+            httpx.Response(500, json={"message": "Internal integration failure"}),
+            "Home Assistant returned a server error.",
+            id="internal-error",
+        ),
+    ],
+)
+async def test_call_service_reports_action_validation_errors(
+    client: HomeAssistantClient,
+    respx_mock: respx.MockRouter,
+    response: httpx.Response,
+    expected: str,
+) -> None:
+    respx_mock.post("http://homeassistant.test:8123/api/services/climate/set_preset_mode").mock(
+        return_value=response
+    )
+
+    with pytest.raises(HomeAssistantAPIError) as caught:
+        await client.call_service(
+            "climate", "set_preset_mode", {"entity_id": "climate.kitchen", "preset_mode": "boost"}
+        )
+
+    assert str(caught.value) == expected
+    assert caught.value.status_code == response.status_code
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("operation,method,path", ENDPOINTS)
 async def test_request_inherits_authorization_and_timeout(
     client: HomeAssistantClient,
