@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from pydantic import JsonValue
 
+from ha_mcp.domain.exceptions import ServiceNotAllowedError, ServiceNotFoundError
 from ha_mcp.domain.models.service_profile_models import ServiceActionProfile, ServiceProfile
 from ha_mcp.domain.service import HomeAssistantService
 from ha_mcp.external.ha_models import HAServiceDomain
@@ -127,3 +128,32 @@ async def test_profiles_are_loaded_once_but_each_call_fetches_a_fresh_catalog(
     assert second == []
     assert ha_client.get_services.await_count == 2
     profile_loader.assert_called_once_with()
+
+
+async def test_general_schema_uses_catalog_and_action_profile_without_reading_state(
+    service: HomeAssistantService,
+    ha_client: AsyncMock,
+) -> None:
+    result = await service.get_service_schema("light", "turn_on")
+
+    assert result.name == "Custom name"
+    assert result.entity_id is None
+    assert set(result.parameters) == {"brightness", "brightness_pct", "rgb_color", "transition"}
+    ha_client.get_services.assert_awaited_once_with()
+    ha_client.get_state.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("action", "error"),
+    [("toggle", ServiceNotAllowedError), ("not_in_ha", ServiceNotFoundError)],
+)
+async def test_unavailable_action_stops_before_entity_lookup(
+    service: HomeAssistantService,
+    ha_client: AsyncMock,
+    action: str,
+    error: type[Exception],
+) -> None:
+    with pytest.raises(error):
+        await service.get_service_schema("light", action, "light.kitchen")
+
+    ha_client.get_state.assert_not_awaited()

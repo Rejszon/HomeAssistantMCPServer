@@ -4,20 +4,25 @@ from copy import deepcopy
 
 from ha_mcp.domain.models.service_models import ServiceDefinition, ServiceSummary
 from ha_mcp.domain.models.service_profile_models import ServiceActionProfile
-from ha_mcp.external.ha_models import HAServiceDomain
+from ha_mcp.external.ha_models import HAServiceDefinition, HAServiceDomain
+
+
+def map_ha_service(domain: str, service: str, definition: HAServiceDefinition) -> ServiceDefinition:
+    """Map one action without copying the rest of the catalog."""
+    return ServiceDefinition(
+        domain=domain,
+        service=service,
+        name=definition.name,
+        description=definition.description,
+        fields=deepcopy(definition.fields),
+        target=deepcopy(definition.target),
+    )
 
 
 def map_ha_service_domain(group: HAServiceDomain) -> list[ServiceDefinition]:
     """Expand a domain group into definitions with independent JSON dictionaries."""
     return [
-        ServiceDefinition(
-            domain=group.domain,
-            service=service_name,
-            name=definition.name,
-            description=definition.description,
-            fields=deepcopy(definition.fields),
-            target=deepcopy(definition.target),
-        )
+        map_ha_service(group.domain, service_name, definition)
         for service_name, definition in group.services.items()
     ]
 

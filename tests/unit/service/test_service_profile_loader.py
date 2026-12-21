@@ -25,7 +25,8 @@ def test_loads_profile_under_its_domain_independently_of_cwd(
 ) -> None:
     (profile_directory / "light.json").write_text(
         '{"include_unlisted_services": true, "services": {'
-        '"turn_on": {"name": "Turn on", "description": "Update the light."}, "turn_off": {}}}',
+        '"turn_on": {"name": "Turn on", "description": "Update the light.",'
+        '"schema": {"parameters": {"transition": {}}}}, "turn_off": {}}}',
         encoding="utf-8-sig",
     )
     working_directory = tmp_path / "other"
@@ -38,6 +39,10 @@ def test_loads_profile_under_its_domain_independently_of_cwd(
     assert profiles["light"].include_unlisted_services is True
     assert profiles["light"].services["turn_on"].name == "Turn on"
     assert profiles["light"].services["turn_on"].description == "Update the light."
+    schema = profiles["light"].services["turn_on"].parameter_schema
+    assert schema is not None and not schema.include_unlisted_parameters
+    assert set(schema.parameters) == {"transition"}
+    assert profiles["light"].services["turn_off"].parameter_schema is None
     assert profiles["light"].services["turn_off"].name is None
     assert profiles["light"].services["turn_off"].description is None
     assert profiles.get("climate") is None
@@ -62,6 +67,8 @@ def test_empty_profile_is_present_with_a_closed_allowlist(profile_directory: Pat
         '{"services": {"turn_on": {"unexpected_field": true}}}',
         '{"services": {"turn_on": {"name": 42}}}',
         '{"services": {"turn_on": {"description": 42}}}',
+        '{"services": {"turn_on": {"schema": {"parameters": {"brightness": false}}}}}',
+        '{"services":{"turn_on":{"schema":{"parameters":{"brightness":{"value_schema":{}}}}}}}',
     ],
     ids=[
         "invalid-json",
@@ -71,6 +78,8 @@ def test_empty_profile_is_present_with_a_closed_allowlist(profile_directory: Pat
         "unknown-action-field",
         "invalid-name",
         "invalid-description",
+        "invalid-parameter",
+        "unsupported-value-schema",
     ],
 )
 def test_invalid_configuration_reports_the_profile_file(

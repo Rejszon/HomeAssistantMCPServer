@@ -18,6 +18,18 @@ pytestmark = pytest.mark.anyio
         pytest.param("list_entities", {}, "get_states", id="list_entities"),
         pytest.param("list_services", {}, "get_services", id="list_services"),
         pytest.param(
+            "get_service_schema",
+            {"domain": "light", "service": "turn_on"},
+            "get_services",
+            id="get_service_schema-catalog",
+        ),
+        pytest.param(
+            "get_service_schema",
+            {"domain": "light", "service": "turn_on", "entity_id": "light.kitchen"},
+            "get_state",
+            id="get_service_schema-state",
+        ),
+        pytest.param(
             "get_entity_state",
             {"entity_id": "light.kitchen"},
             "get_state",

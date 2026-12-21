@@ -1,6 +1,10 @@
 """Full domain service definitions and separate discovery results."""
 
+from typing import NotRequired, TypedDict
+
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+from ha_mcp.domain.models.json_types import JsonObject, JsonOutputValue
 
 
 class ServiceDefinition(BaseModel):
@@ -30,4 +34,33 @@ class ServiceSummary(BaseModel):
     description: str | None = Field(
         default=None,
         description="Explanation from the server profile or Home Assistant, when available.",
+    )
+
+
+class ServiceParameterDefinition(BaseModel):
+    """HA field with its own conditions and those inherited from its sections."""
+
+    field: dict[str, JsonValue]
+    filters: tuple[JsonValue, ...] = ()
+
+
+class ServiceParameterResult(TypedDict):
+    """Selector metadata and optional hints for a single action parameter."""
+
+    required: bool
+    selector_type: str | None
+    field_details: JsonObject
+    description: NotRequired[str]
+    default: NotRequired[JsonOutputValue]
+    example: NotRequired[JsonOutputValue]
+
+
+class ServiceSchemaResult(ServiceSummary):
+    """Flat action parameters, optionally narrowed to a specific entity."""
+
+    entity_id: str | None = Field(
+        description="Entity used for filtering, or null for a general schema."
+    )
+    parameters: dict[str, ServiceParameterResult] = Field(
+        description="Data fields keyed by exact argument name, with selector types and options."
     )

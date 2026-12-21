@@ -1,12 +1,37 @@
 {
-  "include_unlisted_services": false,
-  "services": {
-    "turn_on": {
-      "name": "Turn on light",
-      "description": "Turn on the light or update its supported parameters, such as brightness and color, while it is already on."
-    },
-    "turn_off": {
-      "description": "Turn off the light."
-    }
-  }
+	"include_unlisted_services": false,
+	"services": {
+		"turn_on": {
+			"name": "Turn on light",
+			"description": "Turn on the light or update its supported parameters, such as brightness and color, while it is already on.",
+			"schema": {
+				"include_unlisted_parameters": false,
+				"parameters": {
+					"brightness_pct": {
+						"description": "Set brightness as a percentage. Zero turns the light off."
+					},
+					"rgb_color": {
+						"description": "Set the color as [red, green, blue]. Use either RGB or color temperature."
+					},
+					"color_temp_kelvin": {
+						"description": "Set the color temperature in kelvin instead of an RGB color."
+					},
+					"transition": {
+						"description": "Duration of the change in seconds."
+					}
+				}
+			}
+		},
+		"turn_off": {
+			"description": "Turn off the light.",
+			"schema": {
+				"include_unlisted_parameters": false,
+				"parameters": {
+					"transition": {
+						"description": "Duration of the fade to off in seconds."
+					}
+				}
+			}
+		}
+	}
 }
