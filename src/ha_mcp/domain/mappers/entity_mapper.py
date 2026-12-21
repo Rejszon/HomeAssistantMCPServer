@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 
+from pydantic import JsonValue
+
 from ha_mcp.domain.models.entity_models import EntityState, EntityStateResult, EntitySummary
 from ha_mcp.domain.models.entity_profile_models import EntityProfile
 from ha_mcp.external.ha_models import HAEntityState
@@ -38,6 +40,17 @@ def map_entity_summary(entity: EntityState) -> EntitySummary:
     return EntitySummary(entity_id=entity.entity_id, domain=entity.domain, name=entity.name)
 
 
+def select_entity_attributes(
+    entity: EntityState, profile: EntityProfile | None
+) -> dict[str, JsonValue]:
+    """Select the attributes exposed by the profile, or all attributes by default."""
+    if profile is not None and not profile.include_unlisted_attributes:
+        return {
+            name: value for name, value in entity.attributes.items() if name in profile.attributes
+        }
+    return entity.attributes
+
+
 def map_entity_state_result(
     entity: EntityState,
     profile: EntityProfile | None,
@@ -48,11 +61,7 @@ def map_entity_state_result(
     attributes or retain unlisted ones. Only descriptions of returned fields
     are included; absent attributes remain absent and explicit nulls survive.
     """
-    attributes = entity.attributes
-    if profile is not None and not profile.include_unlisted_attributes:
-        attributes = {
-            name: value for name, value in entity.attributes.items() if name in profile.attributes
-        }
+    attributes = select_entity_attributes(entity, profile)
 
     descriptions = (
         {

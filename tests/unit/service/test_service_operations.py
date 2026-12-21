@@ -5,7 +5,11 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from pydantic import JsonValue
 
-from ha_mcp.domain.exceptions import ServiceNotAllowedError, ServiceNotFoundError
+from ha_mcp.domain.exceptions import (
+    ServiceNotAllowedError,
+    ServiceNotFoundError,
+    ServiceParameterError,
+)
 from ha_mcp.domain.models.service_profile_models import ServiceActionProfile, ServiceProfile
 from ha_mcp.domain.service import HomeAssistantService
 from ha_mcp.external.ha_models import HAServiceDomain
@@ -157,3 +161,29 @@ async def test_unavailable_action_stops_before_entity_lookup(
         await service.get_service_schema("light", action, "light.kitchen")
 
     ha_client.get_state.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("action", "data", "error", "message"),
+    [
+        ("toggle", {}, ServiceNotAllowedError, "excluded by the profile"),
+        ("turn_on", {"rgb_color": [255, 0, 0]}, ServiceParameterError, "unavailable.*rgb_color"),
+        ("turn_on", {"area_id": "kitchen"}, ServiceParameterError, "Remove: area_id"),
+        ("turn_on", {}, ServiceParameterError, "Missing required.*brightness_pct"),
+    ],
+)
+async def test_invalid_action_is_rejected_before_posting(
+    service: HomeAssistantService,
+    ha_client: AsyncMock,
+    ha_services: list[HAServiceDomain],
+    action: str,
+    data: dict[str, JsonValue],
+    error: type[Exception],
+    message: str,
+) -> None:
+    ha_services[0].services["turn_on"].fields["brightness_pct"] = {"required": True}
+
+    with pytest.raises(error, match=message):
+        await service.execute_action("light", action, "light.kitchen", data)
+
+    ha_client.call_service.assert_not_awaited()

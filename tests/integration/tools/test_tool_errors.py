@@ -35,6 +35,12 @@ pytestmark = pytest.mark.anyio
             "get_state",
             id="get_entity_state",
         ),
+        pytest.param(
+            "call_service",
+            {"domain": "light", "service": "turn_on", "entity_id": "light.kitchen"},
+            "call_service",
+            id="call_service",
+        ),
     ],
 )
 async def test_connection_failure_is_an_mcp_tool_error(

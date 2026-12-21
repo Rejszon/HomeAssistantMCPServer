@@ -2,6 +2,8 @@
 
 from typing import Protocol
 
+from pydantic import JsonValue
+
 from ha_mcp.external.ha_models import HAEntityState, HAServiceDomain
 
 
@@ -30,6 +32,12 @@ class HomeAssistantClientContract(Protocol):
         Raises HomeAssistantConnectionError if HA cannot be reached, or another
         HomeAssistantError for rejected requests and invalid responses.
         """
+        ...
+
+    async def call_service(
+        self, domain: str, service: str, data: dict[str, JsonValue] | None = None
+    ) -> list[HAEntityState]:
+        """Execute a Home Assistant action and return the states reported by HA."""
         ...
 
     async def aclose(self) -> None:
