@@ -10,6 +10,7 @@ from fastmcp.server.lifespan import lifespan
 from ha_mcp.api.context import AppContext
 from ha_mcp.api.middleware.tool_logging import ToolLoggingMiddleware
 from ha_mcp.api.tools import register_tools
+from ha_mcp.config.cli import load_settings
 from ha_mcp.config.logging import configure_logging
 from ha_mcp.config.settings import Settings
 from ha_mcp.domain.service import HomeAssistantService
@@ -67,7 +68,7 @@ def create_server(settings: Settings) -> FastMCP:
 
 def main() -> None:
     """Load configuration and run the MCP server."""
-    settings = Settings()
+    settings = load_settings()
     configure_logging(
         tool_level=settings.tool_log_level,
         system_level=settings.system_log_level,
