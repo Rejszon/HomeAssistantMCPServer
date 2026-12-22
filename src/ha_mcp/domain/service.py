@@ -5,7 +5,11 @@ from collections.abc import Mapping
 from pydantic import JsonValue
 
 from ha_mcp.domain.contract import HomeAssistantClientContract
-from ha_mcp.domain.exceptions import ServiceNotAllowedError, ServiceNotFoundError
+from ha_mcp.domain.exceptions import (
+    ServiceNotAllowedError,
+    ServiceNotFoundError,
+    ServiceParameterError,
+)
 from ha_mcp.domain.loaders.entity_profile_loader import load_entity_profiles
 from ha_mcp.domain.loaders.service_profile_loader import load_service_profiles
 from ha_mcp.domain.mappers.entity_mapper import (
@@ -14,6 +18,7 @@ from ha_mcp.domain.mappers.entity_mapper import (
     map_ha_entity_state,
 )
 from ha_mcp.domain.mappers.service_mapper import (
+    map_call_service_result,
     map_ha_service,
     map_ha_service_domain,
     map_service_summary,
@@ -22,15 +27,39 @@ from ha_mcp.domain.mappers.service_schema_mapper import (
     flatten_service_fields,
     map_service_schema_result,
 )
-from ha_mcp.domain.models.entity_models import EntityStateResult, EntitySummary
+from ha_mcp.domain.models.entity_models import EntityState, EntityStateResult, EntitySummary
 from ha_mcp.domain.models.entity_profile_models import EntityProfile
-from ha_mcp.domain.models.service_models import ServiceSchemaResult, ServiceSummary
-from ha_mcp.domain.models.service_profile_models import ServiceProfile
+from ha_mcp.domain.models.service_models import (
+    CallServiceResult,
+    ServiceDefinition,
+    ServiceParameterDefinition,
+    ServiceSchemaResult,
+    ServiceSummary,
+)
+from ha_mcp.domain.models.service_profile_models import ServiceActionProfile, ServiceProfile
 from ha_mcp.domain.service_schema_filters import (
     filter_parameters_for_entity,
     select_profile_parameters,
     validate_service_target,
 )
+
+_TARGET_FIELDS = frozenset(
+    {"entity_id", "device_id", "area_id", "floor_id", "label_id", "target", "exclude"}
+)
+
+
+def _service_fields(
+    definition: ServiceDefinition,
+    action_profile: ServiceActionProfile | None,
+    entity: EntityState | None,
+) -> dict[str, ServiceParameterDefinition]:
+    fields = flatten_service_fields(definition.fields)
+    parameter_profile = action_profile.parameter_schema if action_profile else None
+    fields = select_profile_parameters(fields, parameter_profile)
+    if entity is not None:
+        validate_service_target(definition.target, entity)
+        fields = filter_parameters_for_entity(fields, entity)
+    return fields
 
 
 class HomeAssistantService:
@@ -84,6 +113,65 @@ class HomeAssistantService:
         self, domain: str, service: str, entity_id: str | None = None
     ) -> ServiceSchemaResult:
         """Describe one allowed action, optionally using the full state of its target."""
+        definition, action_profile = await self._get_service_definition(domain, service)
+        entity = (
+            map_ha_entity_state(await self.client.get_state(entity_id))
+            if entity_id is not None
+            else None
+        )
+        fields = _service_fields(definition, action_profile, entity)
+        return map_service_schema_result(definition, fields, action_profile, entity_id)
+
+    async def execute_action(
+        self,
+        domain: str,
+        service: str,
+        entity_id: str,
+        data: dict[str, JsonValue] | None = None,
+    ) -> CallServiceResult:
+        """Validate and execute one allowed action against a single entity."""
+        arguments = data if data is not None else {}
+        target_fields = _TARGET_FIELDS.intersection(arguments)
+        if target_fields:
+            names = ", ".join(sorted(target_fields))
+            raise ServiceParameterError(
+                f"Set the target using entity_id outside data. Remove: {names}."
+            )
+
+        definition, action_profile = await self._get_service_definition(domain, service)
+        before = map_ha_entity_state(await self.client.get_state(entity_id))
+        fields = _service_fields(definition, action_profile, before)
+        unavailable = arguments.keys() - fields.keys()
+        if unavailable:
+            names = ", ".join(sorted(unavailable))
+            raise ServiceParameterError(
+                f"Parameters unavailable for '{domain}.{service}' on '{entity_id}': {names}."
+            )
+        missing = sorted(
+            name
+            for name, parameter in fields.items()
+            if parameter.field.get("required") is True and name not in arguments
+        )
+        if missing:
+            names = ", ".join(missing)
+            raise ServiceParameterError(
+                f"Missing required parameters for '{domain}.{service}': {names}."
+            )
+
+        changed_states = await self.client.call_service(
+            domain, service, {"entity_id": entity_id, **arguments}
+        )
+        target_state = next(
+            (state for state in changed_states if state.entity_id == entity_id), None
+        )
+        after = map_ha_entity_state(target_state) if target_state is not None else None
+        return map_call_service_result(
+            definition, before, after, self.entity_profiles.get(before.domain)
+        )
+
+    async def _get_service_definition(
+        self, domain: str, service: str
+    ) -> tuple[ServiceDefinition, ServiceActionProfile | None]:
         groups = await self.client.get_services()
         group = next((group for group in groups if group.domain == domain), None)
         if group is None or service not in group.services:
@@ -94,21 +182,4 @@ class HomeAssistantService:
             raise ServiceNotAllowedError(domain, service)
         action_profile = profile.services.get(service) if profile else None
         definition = map_ha_service(domain, service, group.services[service])
-        fields = flatten_service_fields(definition.fields)
-        parameter_profile = action_profile.parameter_schema if action_profile else None
-        fields = select_profile_parameters(fields, parameter_profile)
-
-        if entity_id is not None:
-            entity = map_ha_entity_state(await self.client.get_state(entity_id))
-            validate_service_target(definition.target, entity)
-            fields = filter_parameters_for_entity(fields, entity)
-        return map_service_schema_result(definition, fields, action_profile, entity_id)
-
-    async def execute_action(
-        self,
-        domain: str,
-        action: str,
-        data: dict[str, JsonValue] | None = None,
-    ) -> str:
-        """Execute an action."""
-        return f"STUB: execute_action(domain={domain!r}, action={action!r}, data={data!r}). "
+        return definition, action_profile

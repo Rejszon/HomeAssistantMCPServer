@@ -1,8 +1,12 @@
-"""Normalize HA service groups and prepare compact discovery results."""
+"""Normalize HA services and prepare their MCP results."""
 
+import json
 from copy import deepcopy
 
-from ha_mcp.domain.models.service_models import ServiceDefinition, ServiceSummary
+from ha_mcp.domain.mappers.entity_mapper import select_entity_attributes
+from ha_mcp.domain.models.entity_models import EntityState
+from ha_mcp.domain.models.entity_profile_models import EntityProfile
+from ha_mcp.domain.models.service_models import CallServiceResult, ServiceDefinition, ServiceSummary
 from ha_mcp.domain.models.service_profile_models import ServiceActionProfile
 from ha_mcp.external.ha_models import HAServiceDefinition, HAServiceDomain
 
@@ -50,4 +54,34 @@ def map_service_summary(
         service=definition.service,
         name=name,
         description=description,
+    )
+
+
+def map_call_service_result(
+    definition: ServiceDefinition,
+    before: EntityState,
+    after: EntityState | None,
+    profile: EntityProfile | None,
+) -> CallServiceResult:
+    """Report changes to exposed attributes when HA returned the target's state."""
+    changed = {}
+    removed = []
+    if after is not None:
+        previous = select_entity_attributes(before, profile)
+        current = select_entity_attributes(after, profile)
+        changed = {
+            name: value
+            for name, value in current.items()
+            if name not in previous
+            or json.dumps(previous[name], sort_keys=True) != json.dumps(value, sort_keys=True)
+        }
+        removed = sorted(previous.keys() - current.keys())
+
+    return CallServiceResult(
+        domain=definition.domain,
+        service=definition.service,
+        entity_id=before.entity_id,
+        state=after.state if after is not None else None,
+        changed_attributes=changed,
+        removed_attributes=removed,
     )

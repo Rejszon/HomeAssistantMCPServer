@@ -17,6 +17,10 @@ class ServiceTargetError(HomeAssistantError):
     """The supplied entity cannot be matched to the action or its parameters."""
 
 
+class ServiceParameterError(HomeAssistantError):
+    """Required action data is missing or supplied data is not allowed."""
+
+
 class HomeAssistantNotFoundError(HomeAssistantError):
     """Raised when a requested Home Assistant resource does not exist."""
 

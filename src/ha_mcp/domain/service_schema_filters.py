@@ -41,7 +41,7 @@ def _matches_features(required: JsonValue, entity: EntityState) -> bool:
     if type(features) is not int or features < 0:
         return False
     if not isinstance(required, list) or not required:
-        raise ServiceTargetError("Unsupported feature filter. Omit entity_id for a general schema.")
+        raise ServiceTargetError("Unsupported feature filter in the service definition.")
     for alternative in required:
         masks = alternative if isinstance(alternative, list) else [alternative]
         if not masks:
@@ -74,13 +74,13 @@ def matches_field_filter(condition: JsonValue, entity: EntityState) -> bool:
             values = actual if isinstance(actual, list) else [actual]
             choices = expected if isinstance(expected, list) else [expected]
             return any(value in choices for value in values)
-    raise ServiceTargetError("Unsupported field filter. Omit entity_id for a general schema.")
+    raise ServiceTargetError("Unsupported field filter in the service definition.")
 
 
 def validate_service_target(target: dict[str, JsonValue] | None, entity: EntityState) -> None:
     """Accept an unrestricted target or any matching entity alternative."""
     if target is None:
-        raise ServiceTargetError("This service has no entity target. Omit entity_id.")
+        raise ServiceTargetError("This service has no entity target.")
     if not target:
         return
 
@@ -104,5 +104,5 @@ def validate_service_target(target: dict[str, JsonValue] | None, entity: EntityS
             continue
         return
     if unknown:
-        raise ServiceTargetError("Cannot verify this target from entity state. Omit entity_id.")
+        raise ServiceTargetError("Cannot verify this target from entity state.")
     raise ServiceTargetError(f"Entity '{entity.entity_id}' does not match the service target.")

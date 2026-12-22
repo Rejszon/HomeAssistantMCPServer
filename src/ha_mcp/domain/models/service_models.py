@@ -1,4 +1,4 @@
-"""Full domain service definitions and separate discovery results."""
+"""Domain service definitions and results returned by MCP tools."""
 
 from typing import NotRequired, TypedDict
 
@@ -63,4 +63,23 @@ class ServiceSchemaResult(ServiceSummary):
     )
     parameters: dict[str, ServiceParameterResult] = Field(
         description="Data fields keyed by exact argument name, with selector types and options."
+    )
+
+
+class CallServiceResult(BaseModel):
+    """Observed changes to the single target of an accepted action."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    domain: str
+    service: str
+    entity_id: str
+    state: str | None = Field(
+        description="State after the action, or null if Home Assistant did not return this entity."
+    )
+    changed_attributes: JsonObject = Field(
+        description="New values of observed attribute changes, selected by the entity profile."
+    )
+    removed_attributes: list[str] = Field(
+        description="Names of selected attributes that disappeared from the observed state."
     )

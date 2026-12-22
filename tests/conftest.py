@@ -155,6 +155,7 @@ def ha_client(ha_states: list[HAEntityState], ha_services: list[HAServiceDomain]
     client = AsyncMock(spec=HomeAssistantClientContract)
     client.get_states.return_value = ha_states
     client.get_services.return_value = ha_services
+    client.call_service.return_value = []
 
     async def get_state(entity_id: str) -> HAEntityState:
         for state in ha_states:
