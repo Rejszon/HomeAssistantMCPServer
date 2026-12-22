@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 
 from ha_mcp.domain.models.entity_profile_models import EntityAttributeProfile, EntityProfile
+from ha_mcp.domain.security import SecurityPolicy
 from ha_mcp.domain.service import HomeAssistantService
 
 pytestmark = pytest.mark.anyio
@@ -24,8 +25,10 @@ def profile_loader(monkeypatch: pytest.MonkeyPatch) -> Mock:
 
 
 @pytest.fixture
-def service(ha_client: AsyncMock, profile_loader: Mock) -> HomeAssistantService:
-    return HomeAssistantService(client=ha_client)
+def service(
+    ha_client: AsyncMock, profile_loader: Mock, security_policy: SecurityPolicy
+) -> HomeAssistantService:
+    return HomeAssistantService(client=ha_client, security=security_policy)
 
 
 @pytest.mark.parametrize(
@@ -85,9 +88,9 @@ async def test_get_entity_state_uses_fallback_without_a_domain_profile(
 
 
 async def test_profiles_are_loaded_only_at_service_construction(
-    ha_client: AsyncMock, profile_loader: Mock
+    ha_client: AsyncMock, profile_loader: Mock, security_policy: SecurityPolicy
 ) -> None:
-    service = HomeAssistantService(client=ha_client)
+    service = HomeAssistantService(client=ha_client, security=security_policy)
     profile_loader.assert_called_once_with()
     profile_loader.side_effect = AssertionError("Profiles must not be reloaded")
 

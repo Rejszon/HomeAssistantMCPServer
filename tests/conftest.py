@@ -8,6 +8,7 @@ from pydantic import AnyHttpUrl, JsonValue, SecretStr, TypeAdapter
 from ha_mcp.config.settings import Settings
 from ha_mcp.domain.contract import HomeAssistantClientContract
 from ha_mcp.domain.exceptions import EntityNotFoundError
+from ha_mcp.domain.security import SecurityPolicy
 from ha_mcp.external.ha_models import HAEntityState, HAServiceDomain
 
 
@@ -23,9 +24,15 @@ def settings() -> Settings:
     return Settings(
         ha_url=AnyHttpUrl("http://homeassistant.test:8123"),
         ha_token=SecretStr("test-token"),
-        read_only=True,
+        read_only=False,
+        blocked_domains=frozenset({"homeassistant"}),
         _env_file=None,
     )
+
+
+@pytest.fixture
+def security_policy(settings: Settings) -> SecurityPolicy:
+    return SecurityPolicy(read_only=settings.read_only, blocked_domains=settings.blocked_domains)
 
 
 @pytest.fixture

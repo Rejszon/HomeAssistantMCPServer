@@ -37,6 +37,7 @@ from ha_mcp.domain.models.service_models import (
     ServiceSummary,
 )
 from ha_mcp.domain.models.service_profile_models import ServiceActionProfile, ServiceProfile
+from ha_mcp.domain.security import SecurityPolicy
 from ha_mcp.domain.service_schema_filters import (
     filter_parameters_for_entity,
     select_profile_parameters,
@@ -69,8 +70,9 @@ class HomeAssistantService:
     entity_profiles: Mapping[str, EntityProfile]
     service_profiles: Mapping[str, ServiceProfile]
 
-    def __init__(self, client: HomeAssistantClientContract) -> None:
+    def __init__(self, client: HomeAssistantClientContract, security: SecurityPolicy) -> None:
         self.client = client
+        self.security = security
         self.entity_profiles = load_entity_profiles()
         self.service_profiles = load_service_profiles()
 
@@ -93,11 +95,16 @@ class HomeAssistantService:
         return map_entity_state_result(entity, profile)
 
     async def list_services(self, domain: str | None = None) -> list[ServiceSummary]:
-        """List allowed actions, applying an exact domain filter and cached profiles."""
+        """List actions allowed by the security policy and service profiles."""
+        if domain is not None and not self.security.allows_domain(domain):
+            return []
+
         groups = await self.client.get_services()
         summaries: list[ServiceSummary] = []
         for group in groups:
             if domain is not None and group.domain != domain:
+                continue
+            if not self.security.allows_domain(group.domain):
                 continue
 
             profile = self.service_profiles.get(group.domain)
@@ -113,6 +120,7 @@ class HomeAssistantService:
         self, domain: str, service: str, entity_id: str | None = None
     ) -> ServiceSchemaResult:
         """Describe one allowed action, optionally using the full state of its target."""
+        self.security.ensure_domain_allowed(domain)
         definition, action_profile = await self._get_service_definition(domain, service)
         entity = (
             map_ha_entity_state(await self.client.get_state(entity_id))
@@ -130,6 +138,7 @@ class HomeAssistantService:
         data: dict[str, JsonValue] | None = None,
     ) -> CallServiceResult:
         """Validate and execute one allowed action against a single entity."""
+        self.security.ensure_call_allowed(domain)
         arguments = data if data is not None else {}
         target_fields = _TARGET_FIELDS.intersection(arguments)
         if target_fields:

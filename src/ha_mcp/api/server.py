@@ -13,6 +13,7 @@ from ha_mcp.api.tools import register_tools
 from ha_mcp.config.cli import load_settings
 from ha_mcp.config.logging import configure_logging
 from ha_mcp.config.settings import Settings
+from ha_mcp.domain.security import SecurityPolicy
 from ha_mcp.domain.service import HomeAssistantService
 from ha_mcp.external.ha_client import HomeAssistantClient
 
@@ -30,7 +31,13 @@ def create_server(settings: Settings) -> FastMCP:
         try:
             app = AppContext(
                 client=client,
-                service=HomeAssistantService(client=client),
+                service=HomeAssistantService(
+                    client=client,
+                    security=SecurityPolicy(
+                        read_only=settings.read_only,
+                        blocked_domains=settings.blocked_domains,
+                    ),
+                ),
             )
             logger.info("Server initialized")
             yield {"app": app}

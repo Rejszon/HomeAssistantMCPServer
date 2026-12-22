@@ -9,10 +9,12 @@ from ha_mcp.domain.exceptions import (
     ServiceNotAllowedError,
     ServiceNotFoundError,
     ServiceParameterError,
+    ServiceSecurityError,
 )
 from ha_mcp.domain.models.service_profile_models import ServiceActionProfile, ServiceProfile
+from ha_mcp.domain.security import SecurityPolicy
 from ha_mcp.domain.service import HomeAssistantService
-from ha_mcp.external.ha_models import HAServiceDomain
+from ha_mcp.external.ha_models import HAServiceDefinition, HAServiceDomain
 
 pytestmark = pytest.mark.anyio
 
@@ -36,8 +38,10 @@ def profile_loader(monkeypatch: pytest.MonkeyPatch) -> Mock:
 
 
 @pytest.fixture
-def service(ha_client: AsyncMock, profile_loader: Mock) -> HomeAssistantService:
-    return HomeAssistantService(client=ha_client)
+def service(
+    ha_client: AsyncMock, profile_loader: Mock, security_policy: SecurityPolicy
+) -> HomeAssistantService:
+    return HomeAssistantService(client=ha_client, security=security_policy)
 
 
 @pytest.mark.parametrize(
@@ -89,13 +93,14 @@ async def test_filters_exact_domains_and_sorts_by_domain_and_service(
 async def test_profile_controls_availability_without_inventing_ha_actions(
     ha_client: AsyncMock,
     profile_loader: Mock,
+    security_policy: SecurityPolicy,
     profile_data: dict[str, JsonValue] | None,
     expected_services: list[str],
 ) -> None:
     profile_loader.return_value = (
         {} if profile_data is None else {"light": ServiceProfile.model_validate(profile_data)}
     )
-    service = HomeAssistantService(client=ha_client)
+    service = HomeAssistantService(client=ha_client, security=security_policy)
 
     result = await service.list_services("light")
 
@@ -114,9 +119,10 @@ async def test_applies_overrides_and_falls_back_to_ha_text_for_empty_entries(
 async def test_profiles_are_loaded_once_but_each_call_fetches_a_fresh_catalog(
     ha_client: AsyncMock,
     profile_loader: Mock,
+    security_policy: SecurityPolicy,
     ha_services: list[HAServiceDomain],
 ) -> None:
-    service = HomeAssistantService(client=ha_client)
+    service = HomeAssistantService(client=ha_client, security=security_policy)
     profile_loader.assert_called_once_with()
     profile_loader.side_effect = AssertionError("Profiles must not be reloaded")
     ha_client.get_services.side_effect = [ha_services, []]
@@ -187,3 +193,38 @@ async def test_invalid_action_is_rejected_before_posting(
         await service.execute_action("light", action, "light.kitchen", data)
 
     ha_client.call_service.assert_not_awaited()
+
+
+async def test_read_only_rejects_calls_before_contacting_ha(
+    ha_client: AsyncMock, profile_loader: Mock
+) -> None:
+    security = SecurityPolicy(read_only=True, blocked_domains=frozenset())
+    service = HomeAssistantService(client=ha_client, security=security)
+
+    with pytest.raises(ServiceSecurityError, match="read-only mode"):
+        await service.execute_action("light", "turn_on", "light.kitchen")
+
+    ha_client.get_services.assert_not_awaited()
+    ha_client.get_state.assert_not_awaited()
+    ha_client.call_service.assert_not_awaited()
+
+    state = await service.get_entity_state("light.kitchen")
+    assert state.state == "on"
+
+
+async def test_domain_policy_checks_the_action_domain(
+    ha_client: AsyncMock, profile_loader: Mock
+) -> None:
+    security = SecurityPolicy(read_only=False, blocked_domains=frozenset({"light"}))
+    service = HomeAssistantService(client=ha_client, security=security)
+    ha_client.get_services.return_value = [
+        HAServiceDomain(
+            domain="homeassistant", services={"turn_on": HAServiceDefinition(target={})}
+        )
+    ]
+
+    await service.execute_action("homeassistant", "turn_on", "light.kitchen")
+
+    ha_client.call_service.assert_awaited_once_with(
+        "homeassistant", "turn_on", {"entity_id": "light.kitchen"}
+    )

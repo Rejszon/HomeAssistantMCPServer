@@ -40,6 +40,16 @@ class CliOptions(BaseSettings):
         validation_alias="ha-url",
         description="Home Assistant base URL.",
     )
+    read_only: bool | None = Field(
+        default=None,
+        validation_alias="read-only",
+        description="Disable action execution. Use true or false.",
+    )
+    blocked_domains: list[str] | None = Field(
+        default=None,
+        validation_alias="blocked-domains",
+        description="Comma-separated action domains to block. Pass [] to clear the list.",
+    )
 
     @classmethod
     def settings_customise_sources(
